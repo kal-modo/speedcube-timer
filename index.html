@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CubeTimer — OLL / PLL Speedcubing Tracker</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #222633;
+      --border: #2e3446;
+      --text: #eef1f7;
+      --text-muted: #939bb0;
+      --accent: #5b8cff;
+      --accent-hover: #4778f5;
+      --holding: #f59e0b;
+      --ready: #22c55e;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #5b8cff, #22c55e);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #0b0d12;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: #2b3040;
+      border-color: #3f475e;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    button.danger:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--danger);
+    }
+
+    button.active-choice {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Timer Section */
+    .timer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 24px 28px;
+      text-align: center;
+      user-select: none;
+      position: relative;
+      transition: border-color 0.15s;
+    }
+
+    .timer-card.state-holding {
+      border-color: var(--holding);
+    }
+
+    .timer-card.state-ready {
+      border-color: var(--ready);
+    }
+
+    .timer-card.state-running {
+      border-color: var(--accent);
+    }
+
+    .scramble-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .scramble-text {
+      font-family: var(--font-mono);
+      font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      user-select: text;
+    }
+
+    .scramble-btn {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .cube-net-wrap {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .cube-net {
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      grid-template-rows: repeat(3, auto);
+      gap: 4px;
+    }
+
+    .cube-face {
+      display: grid;
+      grid-template-columns: repeat(3, 14px);
+      grid-template-rows: repeat(3, 14px);
+      gap: 2px;
+      padding: 2px;
+      background: #0b0d12;
+      border-radius: 4px;
+    }
+
+    .cube-sticker {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+    }
+
+    .sticker-U { background: #f8fafc; }
+    .sticker-D { background: #eab308; }
+    .sticker-F { background: #22c55e; }
+    .sticker-B { background: #3b82f6; }
+    .sticker-L { background: #f97316; }
+    .sticker-R { background: #ef4444; }
+
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: clamp(3.4rem, 10vw, 5.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text);
+      transition: color 0.08s;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-card.state-holding .timer-display {
+      color: var(--holding);
+    }
+
+    .timer-card.state-ready .timer-display {
+      color: var(--ready);
+    }
+
+    .timer-hint {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    /* Post-solve Prompt */
+    .post-solve-prompt {
+      margin-top: 22px;
+      padding: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .post-solve-prompt.visible {
+      display: flex;
+    }
+
+    .prompt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .prompt-header strong {
+      color: var(--text);
+    }
+
+    .prompt-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .oll-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pll-input-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Toolbar & Messages */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    .status-banner.error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .status-banner.success {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    /* Table */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.02);
+      font-weight: 600;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    td.editable-cell {
+      cursor: pointer;
+      min-width: 90px;
+      border-radius: 4px;
+    }
+
+    td.editable-cell:hover {
+      background: rgba(91, 140, 255, 0.1);
+    }
+
+    td.editable-cell .placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+      opacity: 0.6;
+    }
+
+    .inline-edit-input {
+      padding: 4px 8px;
+      font-size: 0.88rem;
+      width: 120px;
+    }
+
+    .row-delete-btn {
+      padding: 3px 9px;
+      font-size: 0.8rem;
+      line-height: 1.2;
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .row-delete-btn:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">3³</div>
+        <h1>CubeTimer</h1>
+      </div>
+      <div class="header-actions">
+        <button id="exportCsvBtn" type="button">Export CSV</button>
+        <button id="importReplaceBtn" type="button">Import CSV (Replace)</button>
+        <button id="importAppendBtn" type="button">Import CSV (Append)</button>
+        <button id="clearAllBtn" type="button" class="danger">Clear All Data</button>
+        <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden-file-input" />
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner" role="alert">
+      <span id="statusText"></span>
+      <button id="dismissStatusBtn" type="button" style="padding: 2px 8px; font-size: 0.78rem;">Dismiss</button>
+    </div>
+
+    <section id="timerCard" class="timer-card state-idle">
+      <div id="scrambleBar" class="scramble-bar">
+        <span id="scrambleText" class="scramble-text" aria-label="Current 3x3 Scramble"></span>
+        <button id="nextScrambleBtn" type="button" class="scramble-btn" title="Generate new scramble">Next</button>
+      </div>
+      <div id="timerDisplay" class="timer-display">0.00</div>
+      <div id="timerHint" class="timer-hint">
+        Hold <span class="kbd">Space</span> for 0.3s until green, release to start. Press any key to stop.
+      </div>
+
+      <div id="postSolvePrompt" class="post-solve-prompt" aria-live="polite">
+        <div class="prompt-header">
+          <span>Tag Solve <strong id="promptSolveLabel">#1</strong> (<span id="promptTimeLabel">0.00</span>s)</span>
+          <span>Shortcuts: <span class="kbd">1</span> 1 Look · <span class="kbd">2</span> 2 Look · <span class="kbd">3</span> Skip · <span class="kbd">Enter</span> Done</span>
+        </div>
+        <div class="prompt-controls">
+          <div class="oll-group">
+            <button id="btn1Look" type="button">1 Look</button>
+            <button id="btn2Look" type="button">2 Look</button>
+            <button id="btnSkip" type="button">Skip</button>
+          </div>
+          <div class="pll-input-wrap">
+            <input id="pllInput" type="text" placeholder="PLL (e.g. T perm, Ub)" autocomplete="off" />
+          </div>
+          <button id="btnDone" type="button" class="primary">Done</button>
+        </div>
+      </div>
+
+      <div class="cube-net-wrap" aria-label="Scrambled Cube Preview">
+        <div id="cubeNet" class="cube-net"></div>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Session Statistics">
+      <div class="stat-card">
+        <div class="stat-label">Total</div>
+        <div id="statTotal" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mean</div>
+        <div id="statMean" class="stat-value">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Best</div>
+        <div id="statBest" class="stat-value">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ao5</div>
+        <div id="statAo5" class="stat-value">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ao12</div>
+        <div id="statAo12" class="stat-value">-</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h2 style="font-size: 1rem; font-weight: 600;">Solve History</h2>
+      </div>
+      <div class="toolbar-right">
+        <button id="removeLastBtn" type="button">Remove Last Solve</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Solve</th>
+              <th>OLL</th>
+              <th>PLL</th>
+              <th>Time</th>
+              <th>Date</th>
+              <th style="width: 64px; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="solvesTbody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state">
+        No solves logged yet. Hold <span class="kbd">Space</span> to start your first solve!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'cubetimer_solves_v1';
+      const HOLD_THRESHOLD_MS = 300;
+
+      // Application State
+      let solves = [];
+      let timerState = 'IDLE'; // 'IDLE' | 'HOLDING' | 'READY' | 'RUNNING'
+      let holdTimeoutId = null;
+      let startTimeMs = 0;
+      let rafId = null;
+      let stoppedWithKeyCode = null;
+      let activeSolveId = null;
+      let pendingImportMode = 'replace'; // 'replace' | 'append'
+
+      // DOM Elements
+      const timerCard = document.getElementById('timerCard');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const postSolvePrompt = document.getElementById('postSolvePrompt');
+      const promptSolveLabel = document.getElementById('promptSolveLabel');
+      const promptTimeLabel = document.getElementById('promptTimeLabel');
+      const btn1Look = document.getElementById('btn1Look');
+      const btn2Look = document.getElementById('btn2Look');
+      const btnSkip = document.getElementById('btnSkip');
+      const pllInput = document.getElementById('pllInput');
+      const btnDone = document.getElementById('btnDone');
+
+      const statTotal = document.getElementById('statTotal');
+      const statMean = document.getElementById('statMean');
+      const statBest = document.getElementById('statBest');
+      const statAo5 = document.getElementById('statAo5');
+      const statAo12 = document.getElementById('statAo12');
+
+      const solvesTbody = document.getElementById('solvesTbody');
+      const emptyState = document.getElementById('emptyState');
+
+      const removeLastBtn = document.getElementById('removeLastBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const importReplaceBtn = document.getElementById('importReplaceBtn');
+      const importAppendBtn = document.getElementById('importAppendBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const csvFileInput = document.getElementById('csvFileInput');
+
+      const statusBanner = document.getElementById('statusBanner');
+      const statusText = document.getElementById('statusText');
+      const dismissStatusBtn = document.getElementById('dismissStatusBtn');
+
+      // Helpers
+      function getTodayDate() {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function normalizeDate(raw) {
+        const str = (raw || '').trim();
+        if (!str) return getTodayDate();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+
+        const match = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2}|\d{4})$/);
+        if (match) {
+          let p1 = Number.parseInt(match[1], 10);
+          let p2 = Number.parseInt(match[2], 10);
+          let year = Number.parseInt(match[3], 10);
+          if (match[3].length === 2) {
+            year += 2000;
+          }
+          // Default MM/DD/YY(YY), swap if DD/MM/YY(YY) where first part > 12
+          let month = p1;
+          let day = p2;
+          if (p1 > 12 && p2 >= 1 && p2 <= 12) {
+            month = p2;
+            day = p1;
+          }
+          if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          }
+        }
+        return str;
+      }
+
+      function isEditableFocused() {
+        const el = document.activeElement;
+        if (!el) return false;
+        const tag = el.tagName;
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+      }
+
+      function showStatus(message, type = 'success') {
+        statusText.textContent = message;
+        statusBanner.className = `status-banner visible ${type}`;
+      }
+
+      function hideStatus() {
+        statusBanner.className = 'status-banner';
+        statusText.textContent = '';
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(solves));
+        } catch (err) {
+          console.error('Failed to save to localStorage:', err);
+        }
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            solves = [];
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            solves = parsed
+              .filter(item => item && typeof item.time === 'number' && !Number.isNaN(item.time))
+              .map((item, idx) => ({
+                solve: Number.isInteger(item.solve) && item.solve > 0 ? item.solve : idx + 1,
+                oll: typeof item.oll === 'string' ? item.oll : '',
+                pll: typeof item.pll === 'string' ? item.pll : '',
+                time: Number(item.time.toFixed(2)),
+                date: typeof item.date === 'string' && item.date ? normalizeDate(item.date) : getTodayDate(),
+              }));
+          } else {
+            solves = [];
+          }
+        } catch (err) {
+          console.error('Failed to load from localStorage:', err);
+          solves = [];
+        }
+      }
+
+      function getNextSolveId() {
+        if (solves.length === 0) return 1;
+        return Math.max(...solves.map(s => s.solve)) + 1;
+      }
+
+      function findSolveById(id) {
+        return solves.find(s => s.solve === id);
+      }
+
+      // Stats Calculation
+      function calcWcaAverage(list, count) {
+        if (list.length < count) return null;
+        const slice = list.slice(-count).map(s => s.time).sort((a, b) => a - b);
+        const trimmed = slice.slice(1, count - 1);
+        const sum = trimmed.reduce((acc, v) => acc + v, 0);
+        return sum / trimmed.length;
+      }
+
+      function renderStats() {
+        statTotal.textContent = String(solves.length);
+        if (solves.length === 0) {
+          statMean.textContent = '-';
+          statBest.textContent = '-';
+          statAo5.textContent = '-';
+          statAo12.textContent = '-';
+          return;
+        }
+        const sum = solves.reduce((acc, s) => acc + s.time, 0);
+        const mean = sum / solves.length;
+        const best = Math.min(...solves.map(s => s.time));
+        const ao5 = calcWcaAverage(solves, 5);
+        const ao12 = calcWcaAverage(solves, 12);
+
+        statMean.textContent = mean.toFixed(2);
+        statBest.textContent = best.toFixed(2);
+        statAo5.textContent = ao5 !== null ? ao5.toFixed(2) : '-';
+        statAo12.textContent = ao12 !== null ? ao12.toFixed(2) : '-';
+      }
+
+      // Table Rendering & Inline Editing
+      function createEditableCell(solveObj, field, extraClass = '') {
+        const td = document.createElement('td');
+        td.className = extraClass ? `editable-cell ${extraClass}` : 'editable-cell';
+        td.dataset.field = field;
+        td.dataset.solveId = String(solveObj.solve);
+
+        const renderDisplay = () => {
+          td.innerHTML = '';
+          const val = solveObj[field];
+          if (field === 'time') {
+            td.textContent = Number(val).toFixed(2);
+          } else if (val) {
+            td.textContent = val;
+          } else {
+            const span = document.createElement('span');
+            span.className = 'placeholder';
+            span.textContent = '—';
+            td.appendChild(span);
+          }
+        };
+
+        renderDisplay();
+
+        td.addEventListener('click', () => {
+          if (td.querySelector('input')) return;
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'inline-edit-input';
+          input.value = field === 'time' ? Number(solveObj[field]).toFixed(2) : (solveObj[field] || '');
+
+          let committed = false;
+          const commit = () => {
+            if (committed) return;
+            committed = true;
+            const trimmed = input.value.trim();
+            if (field === 'time') {
+              const parsed = Number.parseFloat(trimmed);
+              if (Number.isFinite(parsed) && parsed >= 0) {
+                solveObj.time = Number(parsed.toFixed(2));
+                renderStats();
+                if (activeSolveId === solveObj.solve) {
+                  promptTimeLabel.textContent = solveObj.time.toFixed(2);
+                }
+              }
+            } else if (field === 'date') {
+              if (trimmed) {
+                solveObj.date = normalizeDate(trimmed);
+              }
+            } else {
+              solveObj[field] = trimmed;
+            }
+            saveToStorage();
+            if (activeSolveId === solveObj.solve && (field === 'oll' || field === 'pll')) {
+              syncPromptWithActiveSolve();
+            }
+            renderDisplay();
+          };
+
+          const cancel = () => {
+            if (committed) return;
+            committed = true;
+            renderDisplay();
+          };
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commit();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              cancel();
+            }
+          });
+
+          input.addEventListener('blur', commit);
+
+          td.innerHTML = '';
+          td.appendChild(input);
+          input.focus();
+          input.select();
+        });
+
+        return td;
+      }
+
+      function renderTable() {
+        solvesTbody.innerHTML = '';
+        if (solves.length === 0) {
+          emptyState.style.display = 'block';
+          return;
+        }
+        emptyState.style.display = 'none';
+
+        const orderedSolves = [...solves].sort((a, b) => b.solve - a.solve);
+        for (const s of orderedSolves) {
+          const tr = document.createElement('tr');
+          tr.dataset.solveId = String(s.solve);
+
+          const tdSolve = document.createElement('td');
+          tdSolve.className = 'mono';
+          tdSolve.textContent = String(s.solve);
+
+          const tdOll = createEditableCell(s, 'oll');
+          const tdPll = createEditableCell(s, 'pll');
+          const tdTime = createEditableCell(s, 'time', 'mono');
+          const tdDate = createEditableCell(s, 'date', 'mono');
+
+          const tdAction = document.createElement('td');
+          tdAction.style.textAlign = 'right';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'row-delete-btn';
+          delBtn.title = `Delete solve #${s.solve}`;
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            delBtn.blur();
+            deleteSolveById(s.solve);
+          });
+          tdAction.appendChild(delBtn);
+
+          tr.appendChild(tdSolve);
+          tr.appendChild(tdOll);
+          tr.appendChild(tdPll);
+          tr.appendChild(tdTime);
+          tr.appendChild(tdDate);
+          tr.appendChild(tdAction);
+          solvesTbody.appendChild(tr);
+        }
+      }
+
+      function renderAll() {
+        renderStats();
+        renderTable();
+      }
+
+      // Solve CRUD
+      function deleteSolveById(id) {
+        solves = solves.filter(s => s.solve !== id);
+        if (activeSolveId === id) {
+          closePrompt();
+        }
+        saveToStorage();
+        renderAll();
+      }
+
+      function removeLastSolve() {
+        if (solves.length === 0) return;
+        const removed = solves.pop();
+        if (activeSolveId === removed.solve) {
+          closePrompt();
+        }
+        saveToStorage();
+        renderAll();
+      }
+
+      // Post-Solve Prompt
+      function openPrompt(solveObj) {
+        activeSolveId = solveObj.solve;
+        promptSolveLabel.textContent = `#${solveObj.solve}`;
+        promptTimeLabel.textContent = solveObj.time.toFixed(2);
+        syncPromptWithActiveSolve();
+        postSolvePrompt.classList.add('visible');
+      }
+
+      function syncPromptWithActiveSolve() {
+        const s = findSolveById(activeSolveId);
+        if (!s) return;
+        btn1Look.classList.toggle('active-choice', s.oll === '1l');
+        btn2Look.classList.toggle('active-choice', s.oll === '2l');
+        btnSkip.classList.toggle('active-choice', s.oll === 'skip');
+        if (document.activeElement !== pllInput) {
+          pllInput.value = s.pll || '';
+        }
+      }
+
+      function closePrompt() {
+        if (document.activeElement === pllInput) {
+          pllInput.blur();
+        }
+        activeSolveId = null;
+        pllInput.value = '';
+        btn1Look.classList.remove('active-choice');
+        btn2Look.classList.remove('active-choice');
+        btnSkip.classList.remove('active-choice');
+        postSolvePrompt.classList.remove('visible');
+      }
+
+      function setActiveSolveOll(ollValue) {
+        if (activeSolveId === null) return;
+        const s = findSolveById(activeSolveId);
+        if (!s) return;
+        s.oll = ollValue;
+        saveToStorage();
+        syncPromptWithActiveSolve();
+        renderTable();
+      }
+
+      btn1Look.addEventListener('click', () => {
+        btn1Look.blur();
+        setActiveSolveOll('1l');
+      });
+
+      btn2Look.addEventListener('click', () => {
+        btn2Look.blur();
+        setActiveSolveOll('2l');
+      });
+
+      btnSkip.addEventListener('click', () => {
+        btnSkip.blur();
+        setActiveSolveOll('skip');
+      });
+
+      pllInput.addEventListener('input', () => {
+        if (activeSolveId === null) return;
+        const s = findSolveById(activeSolveId);
+        if (!s) return;
+        s.pll = pllInput.value;
+        saveToStorage();
+        renderTable();
+      });
+
+      pllInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (activeSolveId !== null) {
+            const s = findSolveById(activeSolveId);
+            if (s) {
+              s.pll = pllInput.value.trim();
+              saveToStorage();
+              renderTable();
+            }
+          }
+          pllInput.blur();
+          closePrompt();
+        }
+      });
+
+      btnDone.addEventListener('click', () => {
+        btnDone.blur();
+        if (activeSolveId !== null) {
+          const s = findSolveById(activeSolveId);
+          if (s) {
+            s.pll = pllInput.value.trim();
+            saveToStorage();
+            renderTable();
+          }
+        }
+        closePrompt();
+      });
+
+      // Timer State Machine
+      function setTimerVisualState(state) {
+        timerState = state;
+        timerCard.classList.remove('state-idle', 'state-holding', 'state-ready', 'state-running');
+        timerCard.classList.add(`state-${state.toLowerCase()}`);
+      }
+
+      function updateRunningDisplay() {
+        if (timerState !== 'RUNNING') return;
+        const elapsed = (performance.now() - startTimeMs) / 1000;
+        timerDisplay.textContent = elapsed.toFixed(2);
+        rafId = requestAnimationFrame(updateRunningDisplay);
+      }
+
+      function startTimer() {
+        setTimerVisualState('RUNNING');
+        startTimeMs = performance.now();
+        timerDisplay.textContent = '0.00';
+        rafId = requestAnimationFrame(updateRunningDisplay);
+      }
+
+      function stopTimer(keyCode) {
+        const elapsed = (performance.now() - startTimeMs) / 1000;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        stoppedWithKeyCode = keyCode;
+        setTimerVisualState('IDLE');
+
+        const finalTime = Number(elapsed.toFixed(2));
+        timerDisplay.textContent = finalTime.toFixed(2);
+
+        const newSolve = {
+          solve: getNextSolveId(),
+          oll: '',
+          pll: '',
+          time: finalTime,
+          date: getTodayDate(),
+        };
+        solves.push(newSolve);
+        saveToStorage();
+        renderAll();
+        renderScramble();
+        openPrompt(newSolve);
+      }
+
+      // Global Keyboard Handling
+      function isSpaceKey(e) {
+        return e.code === 'Space' || e.key === ' ' || e.keyCode === 32;
+      }
+
+      window.addEventListener('keypress', (e) => {
+        if (isSpaceKey(e) && !isEditableFocused()) {
+          e.preventDefault();
+        }
+      }, true);
+
+      window.addEventListener('keydown', (e) => {
+        const editable = isEditableFocused();
+        const isSpace = isSpaceKey(e);
+
+        // When RUNNING, any key stops the timer
+        if (timerState === 'RUNNING') {
+          if (isSpace) {
+            e.preventDefault();
+          }
+          if (e.repeat) return;
+          stopTimer(e.code || e.key);
+          return;
+        }
+
+        // Prevent Spacebar from scrolling or activating focused buttons when not in an input
+        if (isSpace && !editable) {
+          e.preventDefault();
+        }
+
+        // Input focus safety: do not run any timer/shortcut actions while typing in an input
+        if (editable) {
+          return;
+        }
+
+        // Ignore keydown if we are still holding the key that stopped the previous solve
+        if (stoppedWithKeyCode !== null) {
+          return;
+        }
+
+        if (isSpace) {
+          if (e.repeat) return;
+          if (timerState === 'IDLE') {
+            // TC-08: If post-solve prompt is open and user holds Spacebar, close/reset prompt cleanly
+            if (activeSolveId !== null) {
+              closePrompt();
+            }
+            setTimerVisualState('HOLDING');
+            holdTimeoutId = setTimeout(() => {
+              holdTimeoutId = null;
+              if (timerState === 'HOLDING') {
+                setTimerVisualState('READY');
+                timerDisplay.textContent = '0.00';
+              }
+            }, HOLD_THRESHOLD_MS);
+          }
+          return;
+        }
+
+        // Other shortcuts only when IDLE
+        if (timerState !== 'IDLE') return;
+
+        if (e.key === '1' && activeSolveId !== null) {
+          e.preventDefault();
+          setActiveSolveOll('1l');
+        } else if (e.key === '2' && activeSolveId !== null) {
+          e.preventDefault();
+          setActiveSolveOll('2l');
+        } else if (e.key === '3' && activeSolveId !== null) {
+          e.preventDefault();
+          setActiveSolveOll('skip');
+        } else if (e.key === 'Backspace' || e.key === 'Delete') {
+          e.preventDefault();
+          removeLastSolve();
+        }
+      }, true);
+
+      window.addEventListener('keyup', (e) => {
+        const isSpace = isSpaceKey(e);
+        const code = e.code || e.key;
+        if (stoppedWithKeyCode !== null && code === stoppedWithKeyCode) {
+          stoppedWithKeyCode = null;
+          if (isSpace && !isEditableFocused()) {
+            e.preventDefault();
+          }
+          return;
+        }
+
+        if (isSpace && !isEditableFocused()) {
+          e.preventDefault();
+        }
+
+        if (isSpace) {
+          if (timerState === 'HOLDING') {
+            // Quick tap (< 300ms): cancel and return to IDLE
+            if (holdTimeoutId !== null) {
+              clearTimeout(holdTimeoutId);
+              holdTimeoutId = null;
+            }
+            setTimerVisualState('IDLE');
+          } else if (timerState === 'READY') {
+            // Held >= 300ms: start immediately on release
+            startTimer();
+          }
+        }
+      }, true);
+
+      window.addEventListener('blur', () => {
+        stoppedWithKeyCode = null;
+        if (timerState === 'HOLDING') {
+          if (holdTimeoutId !== null) {
+            clearTimeout(holdTimeoutId);
+            holdTimeoutId = null;
+          }
+          setTimerVisualState('IDLE');
+        }
+      });
+
+      // Toolbar & Header Actions
+      removeLastBtn.addEventListener('click', () => {
+        removeLastBtn.blur();
+        removeLastSolve();
+      });
+
+      clearAllBtn.addEventListener('click', () => {
+        clearAllBtn.blur();
+        solves = [];
+        closePrompt();
+        timerDisplay.textContent = '0.00';
+        saveToStorage();
+        renderAll();
+        showStatus('All solve data cleared.', 'success');
+      });
+
+      dismissStatusBtn.addEventListener('click', () => {
+        dismissStatusBtn.blur();
+        hideStatus();
+      });
+
+      // CSV Export
+      function formatCsvField(value) {
+        const str = value == null ? '' : String(value);
+        if (/[",\r\n]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      }
+
+      exportCsvBtn.addEventListener('click', () => {
+        exportCsvBtn.blur();
+        const header = 'solve,oll,pll,time,date';
+        const rows = solves.map(s => [
+          s.solve,
+          formatCsvField(s.oll),
+          formatCsvField(s.pll),
+          s.time.toFixed(2),
+          formatCsvField(s.date),
+        ].join(','));
+        const csvContent = [header, ...rows].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cubetimer-solves-${getTodayDate()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showStatus(`Exported ${solves.length} solve(s) to CSV.`, 'success');
+      });
+
+      // CSV Import
+      function splitCsvLine(line) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      function parseAndImportCsv(text, mode) {
+        const lines = text
+          .split(/\r\n|\n|\r/)
+          .map(l => l.trim())
+          .filter(l => l.length > 0);
+
+        if (lines.length === 0) {
+          showStatus('Import failed: CSV file is empty.', 'error');
+          return;
+        }
+
+        const headerCols = splitCsvLine(lines[0]).map(h => h.toLowerCase());
+        const expectedHeader = ['solve', 'oll', 'pll', 'time', 'date'];
+        const headerValid =
+          headerCols.length === expectedHeader.length &&
+          expectedHeader.every((col, idx) => headerCols[idx] === col);
+
+        if (!headerValid) {
+          showStatus(
+            `Import failed: Invalid CSV header. Expected "solve,oll,pll,time,date", got "${lines[0]}".`,
+            'error'
+          );
+          return;
+        }
+
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i]);
+          if (cols.length !== 5) {
+            showStatus(`Import failed: Row ${i + 1} does not have 5 columns.`, 'error');
+            return;
+          }
+          const [rawSolve, rawOll, rawPll, rawTime, rawDate] = cols;
+          const parsedSolve = Number.parseInt(rawSolve, 10);
+          const parsedTime = Number.parseFloat(rawTime);
+          if (!Number.isFinite(parsedTime) || parsedTime < 0) {
+            showStatus(`Import failed: Invalid time "${rawTime}" on row ${i + 1}.`, 'error');
+            return;
+          }
+          imported.push({
+            solve: Number.isInteger(parsedSolve) && parsedSolve > 0 ? parsedSolve : i,
+            oll: rawOll,
+            pll: rawPll,
+            time: Number(parsedTime.toFixed(2)),
+            date: rawDate ? normalizeDate(rawDate) : getTodayDate(),
+          });
+        }
+
+        if (mode === 'replace') {
+          solves = imported;
+          closePrompt();
+        } else {
+          let nextId = getNextSolveId();
+          for (const item of imported) {
+            solves.push({
+              ...item,
+              solve: nextId++,
+            });
+          }
+        }
+
+        saveToStorage();
+        renderAll();
+        showStatus(
+          `Imported ${imported.length} solve(s) (${mode === 'replace' ? 'Replaced' : 'Appended'}).`,
+          'success'
+        );
+      }
+
+      importReplaceBtn.addEventListener('click', () => {
+        importReplaceBtn.blur();
+        pendingImportMode = 'replace';
+        csvFileInput.value = '';
+        csvFileInput.click();
+      });
+
+      importAppendBtn.addEventListener('click', () => {
+        importAppendBtn.blur();
+        pendingImportMode = 'append';
+        csvFileInput.value = '';
+        csvFileInput.click();
+      });
+
+      csvFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          parseAndImportCsv(String(reader.result || ''), pendingImportMode);
+        };
+        reader.onerror = () => {
+          showStatus('Import failed: Could not read file.', 'error');
+        };
+        reader.readAsText(file);
+      });
+
+      // Expose a clean helper on window for testing if needed, without altering normal behavior
+      window.__cubeTimer = {
+        getSolves: () => solves,
+        getState: () => timerState,
+        exportCsvString: () => {
+          const header = 'solve,oll,pll,time,date';
+          const rows = solves.map(s => [
+            s.solve,
+            formatCsvField(s.oll),
+            formatCsvField(s.pll),
+            s.time.toFixed(2),
+            formatCsvField(s.date),
+          ].join(','));
+          return [header, ...rows].join('\n');
+        },
+        importCsvString: (csv, mode) => parseAndImportCsv(csv, mode),
+      };
+
+      // WCA 3x3x3 Scramble Generator (csTimer-style 20-move non-redundant sequence)
+      const SCRAMBLE_FACES = [
+        { face: 'U', axis: 0 },
+        { face: 'D', axis: 0 },
+        { face: 'R', axis: 1 },
+        { face: 'L', axis: 1 },
+        { face: 'F', axis: 2 },
+        { face: 'B', axis: 2 },
+      ];
+      const SCRAMBLE_MODIFIERS = ['', "'", '2'];
+      const scrambleTextEl = document.getElementById('scrambleText');
+      const nextScrambleBtn = document.getElementById('nextScrambleBtn');
+
+      function generateWcaScramble(length = 20) {
+        const moves = [];
+        let lastFace = '';
+        let lastAxis = -1;
+        let secondLastAxis = -1;
+
+        while (moves.length < length) {
+          const candidates = SCRAMBLE_FACES.filter(item => {
+            if (item.face === lastFace) return false;
+            if (item.axis === lastAxis && item.axis === secondLastAxis) return false;
+            return true;
+          });
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          const mod = SCRAMBLE_MODIFIERS[Math.floor(Math.random() * SCRAMBLE_MODIFIERS.length)];
+          moves.push(pick.face + mod);
+          secondLastAxis = lastAxis;
+          lastAxis = pick.axis;
+          lastFace = pick.face;
+        }
+        return moves.join(' ');
+      }
+
+      const cubeNetEl = document.getElementById('cubeNet');
+
+      function createSolvedCube() {
+        return {
+          U: Array(9).fill('U'),
+          D: Array(9).fill('D'),
+          F: Array(9).fill('F'),
+          B: Array(9).fill('B'),
+          L: Array(9).fill('L'),
+          R: Array(9).fill('R'),
+        };
+      }
+
+      function rotateFaceCW(f) {
+        return [f[6], f[3], f[0], f[7], f[4], f[1], f[8], f[5], f[2]];
+      }
+
+      function applyBaseMove(cube, face) {
+        cube[face] = rotateFaceCW(cube[face]);
+        const { U, D, F, B, L, R } = cube;
+        let t;
+        if (face === 'U') {
+          t = [F[0], F[1], F[2]];
+          [F[0], F[1], F[2]] = [R[0], R[1], R[2]];
+          [R[0], R[1], R[2]] = [B[0], B[1], B[2]];
+          [B[0], B[1], B[2]] = [L[0], L[1], L[2]];
+          [L[0], L[1], L[2]] = t;
+        } else if (face === 'D') {
+          t = [F[6], F[7], F[8]];
+          [F[6], F[7], F[8]] = [L[6], L[7], L[8]];
+          [L[6], L[7], L[8]] = [B[6], B[7], B[8]];
+          [B[6], B[7], B[8]] = [R[6], R[7], R[8]];
+          [R[6], R[7], R[8]] = t;
+        } else if (face === 'R') {
+          t = [U[2], U[5], U[8]];
+          [U[2], U[5], U[8]] = [F[2], F[5], F[8]];
+          [F[2], F[5], F[8]] = [D[2], D[5], D[8]];
+          [D[2], D[5], D[8]] = [B[6], B[3], B[0]];
+          [B[6], B[3], B[0]] = t;
+        } else if (face === 'L') {
+          t = [U[0], U[3], U[6]];
+          [U[0], U[3], U[6]] = [B[8], B[5], B[2]];
+          [B[8], B[5], B[2]] = [D[0], D[3], D[6]];
+          [D[0], D[3], D[6]] = [F[0], F[3], F[6]];
+          [F[0], F[3], F[6]] = t;
+        } else if (face === 'F') {
+          t = [U[6], U[7], U[8]];
+          [U[6], U[7], U[8]] = [L[8], L[5], L[2]];
+          [L[8], L[5], L[2]] = [D[2], D[1], D[0]];
+          [D[2], D[1], D[0]] = [R[0], R[3], R[6]];
+          [R[0], R[3], R[6]] = t;
+        } else if (face === 'B') {
+          t = [U[2], U[1], U[0]];
+          [U[2], U[1], U[0]] = [R[8], R[5], R[2]];
+          [R[8], R[5], R[2]] = [D[6], D[7], D[8]];
+          [D[6], D[7], D[8]] = [L[0], L[3], L[6]];
+          [L[0], L[3], L[6]] = t;
+        }
+      }
+
+      function applyScrambleToCube(scrambleStr) {
+        const cube = createSolvedCube();
+        const tokens = scrambleStr.trim().split(/\s+/).filter(Boolean);
+        for (const tok of tokens) {
+          const face = tok[0];
+          const mod = tok.slice(1);
+          const reps = mod === "'" ? 3 : (mod === '2' ? 2 : 1);
+          for (let i = 0; i < reps; i++) {
+            applyBaseMove(cube, face);
+          }
+        }
+        return cube;
+      }
+
+      function renderCubeNet(scrambleStr) {
+        const cube = applyScrambleToCube(scrambleStr);
+        cubeNetEl.innerHTML = '';
+        const layout = [
+          null, 'U', null, null,
+          'L', 'F', 'R', 'B',
+          null, 'D', null, null,
+        ];
+        for (const face of layout) {
+          if (!face) {
+            const spacer = document.createElement('div');
+            cubeNetEl.appendChild(spacer);
+            continue;
+          }
+          const faceEl = document.createElement('div');
+          faceEl.className = 'cube-face';
+          faceEl.title = `${face} face`;
+          for (const sticker of cube[face]) {
+            const cell = document.createElement('div');
+            cell.className = `cube-sticker sticker-${sticker}`;
+            faceEl.appendChild(cell);
+          }
+          cubeNetEl.appendChild(faceEl);
+        }
+      }
+
+      function renderScramble() {
+        const scramble = generateWcaScramble(20);
+        scrambleTextEl.textContent = scramble;
+        renderCubeNet(scramble);
+      }
+
+      nextScrambleBtn.addEventListener('click', () => {
+        nextScrambleBtn.blur();
+        renderScramble();
+      });
+
+      // Initialize
+      loadFromStorage();
+      renderAll();
+      renderScramble();
+    })();
+  </script>
+</body>
+</html>
