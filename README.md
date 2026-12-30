@@ -1,6 +1,6 @@
 # CubeTimer
 
-A self-contained, single-file 3x3x3 speedcubing timer with OLL/PLL tracking, WCA scrambles, an unfolded 2D cube preview, session statistics, and CSV import/export.
+A self-contained, single-file 3x3x3 speedcubing timer with OLL/PLL tracking, WCA scrambles, an unfolded 2D cube preview, session statistics, and CSV import/export. Built to log personal 3x3x3 OLL/PLL solve data as clean CSVs for downstream analysis (all data stays local in your browser).
 
 ## Features
 
