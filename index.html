@@ -496,6 +496,28 @@
       font-size: 0.92rem;
     }
 
+    .table-pagination {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .table-pagination.visible {
+      display: flex;
+    }
+
+    .table-pagination-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     .hidden-file-input {
       display: none;
     }
@@ -606,6 +628,13 @@
       <div id="emptyState" class="empty-state">
         No solves logged yet. Hold <span class="kbd">Space</span> to start your first solve!
       </div>
+      <div id="tablePagination" class="table-pagination">
+        <span id="paginationInfo"></span>
+        <div class="table-pagination-actions">
+          <button id="showMoreBtn" type="button">Show 50 more</button>
+          <button id="showAllBtn" type="button">Show all</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -615,9 +644,11 @@
 
       const STORAGE_KEY = 'cubetimer_solves_v1';
       const HOLD_THRESHOLD_MS = 300;
+      const DEFAULT_ROW_LIMIT = 50;
 
       // Application State
       let solves = [];
+      let visibleRowLimit = DEFAULT_ROW_LIMIT;
       let timerState = 'IDLE'; // 'IDLE' | 'HOLDING' | 'READY' | 'RUNNING'
       let holdTimeoutId = null;
       let startTimeMs = 0;
@@ -646,6 +677,10 @@
 
       const solvesTbody = document.getElementById('solvesTbody');
       const emptyState = document.getElementById('emptyState');
+      const tablePagination = document.getElementById('tablePagination');
+      const paginationInfo = document.getElementById('paginationInfo');
+      const showMoreBtn = document.getElementById('showMoreBtn');
+      const showAllBtn = document.getElementById('showAllBtn');
 
       const removeLastBtn = document.getElementById('removeLastBtn');
       const exportCsvBtn = document.getElementById('exportCsvBtn');
@@ -875,12 +910,14 @@
         solvesTbody.innerHTML = '';
         if (solves.length === 0) {
           emptyState.style.display = 'block';
+          tablePagination.classList.remove('visible');
           return;
         }
         emptyState.style.display = 'none';
 
         const orderedSolves = [...solves].sort((a, b) => b.solve - a.solve);
-        for (const s of orderedSolves) {
+        const visibleSolves = orderedSolves.slice(0, visibleRowLimit);
+        for (const s of visibleSolves) {
           const tr = document.createElement('tr');
           tr.dataset.solveId = String(s.solve);
 
@@ -915,7 +952,28 @@
           tr.appendChild(tdAction);
           solvesTbody.appendChild(tr);
         }
+
+        const remaining = orderedSolves.length - visibleSolves.length;
+        if (remaining > 0) {
+          paginationInfo.textContent = `Showing ${visibleSolves.length} of ${orderedSolves.length} solves`;
+          showMoreBtn.textContent = `Show ${Math.min(DEFAULT_ROW_LIMIT, remaining)} more`;
+          tablePagination.classList.add('visible');
+        } else {
+          tablePagination.classList.remove('visible');
+        }
       }
+
+      showMoreBtn.addEventListener('click', () => {
+        showMoreBtn.blur();
+        visibleRowLimit += DEFAULT_ROW_LIMIT;
+        renderTable();
+      });
+
+      showAllBtn.addEventListener('click', () => {
+        showAllBtn.blur();
+        visibleRowLimit = Infinity;
+        renderTable();
+      });
 
       function renderAll() {
         renderStats();
@@ -1212,6 +1270,7 @@
       clearAllBtn.addEventListener('click', () => {
         clearAllBtn.blur();
         solves = [];
+        visibleRowLimit = DEFAULT_ROW_LIMIT;
         closePrompt();
         timerDisplay.textContent = '0.00';
         saveToStorage();
@@ -1332,6 +1391,7 @@
 
         if (mode === 'replace') {
           solves = imported;
+          visibleRowLimit = DEFAULT_ROW_LIMIT;
           closePrompt();
         } else {
           let nextId = getNextSolveId();
